@@ -107,6 +107,31 @@ async def test_unknown_lead_returns_404(ctx):
     assert response.json()["code"] == "LEAD_NOT_FOUND"
 
 
+async def test_my_leads_listing(ctx):
+    """工作台“我的在跟”区：只列本人名下、未软删的线索，并给出闲置小时数。"""
+    listing = await ctx.client.get("/api/v1/me/leads", headers=ctx.headers())
+    assert listing.status_code == 200
+    body = listing.json()
+    assert body["total"] == 29
+    item = body["items"][0]
+    assert set(item) >= {
+        "lead_id",
+        "name",
+        "claimed_at",
+        "last_effective_followup_at",
+        "last_activity_at",
+        "idle_hours",
+    }
+    assert item["idle_hours"] >= 0
+
+    # 领一条之后变成 30 条，且新线索出现在列表里
+    claimed = await ctx.claim("pool-1")
+    assert claimed.status_code == 200
+    after = (await ctx.client.get("/api/v1/me/leads", headers=ctx.headers())).json()
+    assert after["total"] == 30
+    assert str(ctx.seeded["leads"]["pool-1"].id) in {i["lead_id"] for i in after["items"]}
+
+
 async def test_lead_detail_shape(ctx):
     detail = await ctx.client.get(
         f"/api/v1/leads/{ctx.seeded['leads']['owned-1'].id}", headers=ctx.headers()

@@ -26,6 +26,27 @@
 
       <section class="card">
         <div class="card-head">
+          <h2>我的在跟</h2>
+          <span class="muted" id="my-leads-total" data-testid="my-leads-total">-</span>
+        </div>
+        <p class="hint">7 天内没有有效跟进（电话 / 拜访 / 企业微信）的线索，会被回收任务放回公海。</p>
+        <ul class="lead-list" id="my-leads" data-testid="my-leads"></ul>
+        <p class="empty" id="my-leads-empty" hidden>名下暂时没有在跟线索。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>通知</h2>
+          <button class="ghost" id="refresh-notifications" data-testid="refresh-notifications">
+            刷新
+          </button>
+        </div>
+        <ul class="notice-list" id="notifications" data-testid="notifications"></ul>
+        <p class="empty" id="notifications-empty" hidden>暂无通知。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
           <h2>公海线索</h2>
           <button class="ghost" id="refresh" data-testid="refresh">刷新</button>
         </div>

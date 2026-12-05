@@ -9,8 +9,11 @@ async def test_workbench_page_served(ctx):
     assert "text/html" in response.headers["content-type"]
     text = response.text
     assert "公海线索" in text
+    assert "我的在跟" in text
     assert 'data-testid="claim-button"' not in text  # 按钮由 JS 渲染
     assert 'data-testid="limit-badge"' in text
+    assert 'data-testid="my-lead-row"' not in text  # 在跟列表同样由 JS 渲染
+    assert 'data-testid="notification-row"' not in text
 
 
 async def test_workbench_assets_render_limit_prompt(ctx):
@@ -20,10 +23,13 @@ async def test_workbench_assets_render_limit_prompt(ctx):
     assert "LEAD_CLAIM_LIMIT" in code
     assert "已达上限" in code
     assert "/claim" in code
+    assert "/me/leads" in code
+    assert "/notifications" in code
 
     style = await ctx.client.get("/workbench/styles.css")
     assert style.status_code == 200
     assert ".toast.error" in style.text
+    assert ".notice-row" in style.text
 
 
 async def test_root_redirects_to_workbench(ctx):

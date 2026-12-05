@@ -160,6 +160,31 @@ button {
   padding: 4px 12px;
 }
 
+.notice-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.notice-row {
+  padding: 10px 14px;
+  border-left: 3px solid var(--brand);
+  background: #f8faff;
+  border-radius: 4px;
+}
+
+.notice-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.notice-body {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
 .empty {
   color: var(--muted);
 }

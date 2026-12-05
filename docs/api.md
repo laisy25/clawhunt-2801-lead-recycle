@@ -17,6 +17,11 @@
 
 只返回本组织（`org_id`）且 `status='pool'`、未软删的线索，按进入公海前的创建时间排序。
 
+`GET /me/leads` → `{total, items:[{lead_id, name, company_name, claimed_at, last_effective_followup_at, last_activity_at, idle_hours}]}`
+
+返回当前业务员名下在跟的线索，按领取时间排序；`idle_hours` 按 `max(claimed_at, last_effective_followup_at)`
+到当前时间计算，工作台“我的在跟”区用它展示“已闲置 N 小时”。
+
 ## 3. 领取
 
 `POST /leads/{lead_id}/claim`

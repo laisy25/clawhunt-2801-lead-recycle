@@ -51,6 +51,63 @@
     renderBadge();
   }
 
+  async function loadMyLeads() {
+    const response = await fetch(API + '/me/leads', { headers: headers() });
+    if (!response.ok) return;
+    const body = await response.json();
+    const list = $('my-leads');
+    list.innerHTML = '';
+    $('my-leads-total').textContent = body.total + ' 条';
+    $('my-leads-empty').hidden = body.total > 0;
+    body.items.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'lead-row';
+      li.dataset.testid = 'my-lead-row';
+
+      const info = document.createElement('div');
+      info.className = 'lead-info';
+      const name = document.createElement('div');
+      name.className = 'lead-name';
+      name.textContent = item.name;
+      const meta = document.createElement('div');
+      meta.className = 'lead-company';
+      const last = item.last_effective_followup_at
+        ? '最近有效跟进 ' + formatTime(item.last_effective_followup_at)
+        : '尚无有效跟进（领取于 ' + formatTime(item.claimed_at) + '）';
+      meta.textContent = `${item.company_name} · ${last} · 已闲置 ${item.idle_hours} 小时`;
+      info.append(name, meta);
+      li.append(info);
+      list.appendChild(li);
+    });
+  }
+
+  async function loadNotifications() {
+    const response = await fetch(API + '/notifications', { headers: headers() });
+    if (!response.ok) return;
+    const body = await response.json();
+    const list = $('notifications');
+    list.innerHTML = '';
+    $('notifications-empty').hidden = body.total > 0;
+    body.items.forEach((item) => {
+      const li = document.createElement('li');
+      li.className = 'notice-row';
+      li.dataset.testid = 'notification-row';
+      const title = document.createElement('div');
+      title.className = 'notice-title';
+      title.textContent = `${item.title} · ${formatTime(item.created_at)}`;
+      const bodyEl = document.createElement('div');
+      bodyEl.className = 'notice-body';
+      bodyEl.textContent = item.body;
+      li.append(title, bodyEl);
+      list.appendChild(li);
+    });
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '-';
+    return iso.slice(0, 16).replace('T', ' ');
+  }
+
   async function loadPool() {
     const response = await fetch(API + '/pool', { headers: headers() });
     const body = await response.json();
@@ -109,7 +166,7 @@
       state.limit = body.limit;
       renderBadge();
       toast('领取成功，已加入我的在跟线索。', 'success');
-      await loadPool();
+      await Promise.all([loadPool(), loadMyLeads()]);
     } catch (error) {
       toast('网络异常：' + error.message, 'error');
     } finally {
@@ -125,11 +182,15 @@
       return;
     }
     loadMe();
+    loadMyLeads();
+    loadNotifications();
     loadPool();
     $('refresh').addEventListener('click', () => {
       loadMe();
+      loadMyLeads();
       loadPool();
     });
+    $('refresh-notifications').addEventListener('click', loadNotifications);
   }
 
   boot();

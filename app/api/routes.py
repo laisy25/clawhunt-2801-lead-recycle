@@ -14,6 +14,7 @@ from app.clock import Clock, ensure_utc
 from app.config import Settings
 from app.errors import ApiError
 from app.models import (
+    LEAD_STATUS_OWNED,
     LEAD_STATUS_POOL,
     FollowUp,
     Lead,
@@ -48,6 +49,56 @@ def my_claims(
         "active_count": active,
         "limit": settings.claim_limit,
         "reached_limit": active >= settings.claim_limit,
+    }
+
+
+@router.get("/me/leads")
+def my_leads(
+    actor: SalesUser = Depends(get_actor),
+    session: Session = Depends(get_session),
+    now: datetime = Depends(get_now),
+) -> dict:
+    """当前业务员名下在跟的线索，用于工作台“我的在跟”区与回收前后对比截图。"""
+    stmt = (
+        select(Lead)
+        .where(
+            Lead.org_id == actor.org_id,
+            Lead.owner_id == actor.id,
+            Lead.status == LEAD_STATUS_OWNED,
+            Lead.deleted_at.is_(None),
+        )
+        .order_by(Lead.claimed_at)
+    )
+    rows = list(session.execute(stmt).scalars().all())
+    return {
+        "total": len(rows),
+        "items": [
+            {
+                "lead_id": str(lead.id),
+                "name": lead.name,
+                "company_name": lead.company_name,
+                "claimed_at": lead.claimed_at.isoformat() if lead.claimed_at else None,
+                "last_effective_followup_at": (
+                    lead.last_effective_followup_at.isoformat()
+                    if lead.last_effective_followup_at
+                    else None
+                ),
+                "last_activity_at": (
+                    lead.last_effective_followup_at or lead.claimed_at
+                ).isoformat()
+                if (lead.last_effective_followup_at or lead.claimed_at)
+                else None,
+                "idle_hours": int(
+                    (
+                        now - (lead.last_effective_followup_at or lead.claimed_at)
+                    ).total_seconds()
+                    // 3600
+                )
+                if (lead.last_effective_followup_at or lead.claimed_at)
+                else None,
+            }
+            for lead in rows
+        ],
     }
 
 

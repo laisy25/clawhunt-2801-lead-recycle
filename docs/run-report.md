@@ -14,18 +14,20 @@
 
 | 项 | 结果 |
 | --- | --- |
-| `python -m pytest` | **58 passed**（真实 PostgreSQL 16.9，含 3 条并发用例、2 条迁移用例） |
+| `python -m pytest` | **59 passed**（真实 PostgreSQL 16.9，含 3 条并发用例、2 条迁移用例） |
 | Alembic | `upgrade head` 建 5 张表 + 全部索引/约束；`downgrade base` 干净回退 |
 | 真实 HTTP 复跑（`scripts/http_demo.py`） | 两段场景全部断言通过（领取上限、7 天回收、有效跟进、自动消息反例） |
-| Playwright 截图 | 3 张：公海页 29/30、领取第 30 条成功、第 31 条 409“已达上限” |
+| Playwright 截图 | 5 张：公海页 29/30、领取第 30 条成功、第 31 条 409“已达上限”、回收前 6d23h 仍在名下、回收后 7d1h 回公海并收到通知 |
 | 后台残留进程 | 无：uvicorn 已 terminate、临时 PG 已 `pg_ctl stop`、数据目录已删 |
 
 证据文件：
 
-- `evidence/tests.txt` —— pytest 原始输出（末行汇总 `58 passed`）
+- `evidence/tests.txt` —— pytest 原始输出（末行汇总 `59 passed`）
 - `evidence/http-demo.txt` —— 真实 HTTP 请求/响应全文，含 6d23h 与 7d1h 两次回收、通知与记录条数
-- `evidence/screenshots/01-pool-29-of-30.png`、`02-claim-30th-success.png`、`03-claim-31st-limit-409.png`
+- `evidence/screenshots/01-pool-29-of-30.png`、`02-claim-30th-success.png`、`03-claim-31st-limit-409.png`、
+  `04-recycle-167h-still-owned.png`、`05-recycle-168h-back-to-pool.png`
 - `evidence/screenshots/manifest.txt` —— 截图与断言点的对应说明
+- `evidence/ci-run.txt` —— GitHub Actions 运行记录（`postgres:16` service）
 
 ## 3. 验收对照
 

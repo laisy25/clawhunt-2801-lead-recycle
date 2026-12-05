@@ -1,4 +1,6 @@
 01-pool-29-of-30.png	公海列表页：A 名下 29/30，公海 3 条，领取按钮可点
-02-claim-30th-success.png	领取第 30 条成功：计数变 30/30，提示“领取成功”
+02-claim-30th-success.png	领取第 30 条成功：计数 30/30，提示“领取成功”，我的在跟变 30 条
 03-claim-31st-limit-409.png	第 31 条领取被拒（HTTP 409 / LEAD_CLAIM_LIMIT），页面提示：领取失败：已达上限：当前在跟 30/30 条，请先跟进或释放线索后再领取。
 接口复核：第 31 条 -> HTTP 409 / LEAD_CLAIM_LIMIT；公海剩余 2 条
+04-recycle-167h-still-owned.png	领取后 6 天 23 小时：线索-101 仍在 A 名下（已闲置 167 小时），公海 2 条
+05-recycle-168h-back-to-pool.png	领取后 7 天 1 小时跑回收：线索-101 回到公海（owner 空、status=pool），我的在跟 0 条，A 收到 1 条回收通知，公海恢复 3 条
