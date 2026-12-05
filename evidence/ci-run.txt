@@ -4,13 +4,12 @@
 仓库：https://github.com/laisy25/clawhunt-2801-lead-recycle
 工作流：.github/workflows/ci.yml —— 在 postgres:16 service 上跑 alembic upgrade + 同一套 pytest
 
-最近一次成功运行：
-  运行页：https://github.com/laisy25/clawhunt-2801-lead-recycle/actions/runs/47567769688
-  提交：dbb34a3（ci: run alembic upgrade before pytest）
-  结论：success，耗时 48s
+最近一次成功运行（代码提交 24fbf8a，含连续 E2E 链路，共 60 条用例）：
+  运行页：https://github.com/laisy25/clawhunt-2801-lead-recycle/actions/runs/47569933375
+  提交：24fbf8a（test(2801): continuous E2E chain for claim limit and 7-day recycle）
+  结论：success，耗时 50s
   步骤：install -> alembic upgrade head -> python -m pytest
 
 说明：首次运行（47567593460）失败在“pytest 之后再跑 alembic upgrade”，因为 pytest 用例会用
-ORM 重建 schema，导致 alembic 重复建表；已把 alembic 步骤调到 pytest 之前，第二次运行通过。
-本机（Windows，无 Docker）的同一套用例跑在真实 PostgreSQL 16.9 上，结果见 evidence/tests.txt；
-CI 里 pytest 与 alembic 也全部通过（步骤：install / alembic upgrade head / python -m pytest）。
+ORM 重建 schema，导致 alembic 重复建表；已把 alembic 步骤调到 pytest 之前，此后每次运行均通过。
+本机（Windows，无 Docker）的同一套用例跑在真实 PostgreSQL 16.9 上，结果见 evidence/tests.txt。
