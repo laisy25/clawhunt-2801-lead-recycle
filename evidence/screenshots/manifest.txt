@@ -1,0 +1,4 @@
+01-pool-29-of-30.png	公海列表页：A 名下 29/30，公海 3 条，领取按钮可点
+02-claim-30th-success.png	领取第 30 条成功：计数变 30/30，提示“领取成功”
+03-claim-31st-limit-409.png	第 31 条领取被拒（HTTP 409 / LEAD_CLAIM_LIMIT），页面提示：领取失败：已达上限：当前在跟 30/30 条，请先跟进或释放线索后再领取。
+接口复核：第 31 条 -> HTTP 409 / LEAD_CLAIM_LIMIT；公海剩余 2 条

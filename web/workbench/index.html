@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>招商业务员工作台 · 公海线索</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">会员空间平台 · 招商工作台</div>
+      <div class="user" id="current-user" data-testid="current-user">顾问 A</div>
+    </header>
+
+    <main class="layout">
+      <section class="card summary">
+        <div>
+          <div class="label">我名下在跟</div>
+          <div class="value">
+            <span id="active-count" data-testid="active-count">-</span>
+            <span class="muted">/ <span id="claim-limit" data-testid="claim-limit">-</span></span>
+          </div>
+        </div>
+        <div class="badge" id="limit-badge" data-testid="limit-badge">加载中…</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>公海线索</h2>
+          <button class="ghost" id="refresh" data-testid="refresh">刷新</button>
+        </div>
+        <p class="hint">
+          领取后 7 天内需有一次有效跟进（电话 / 拜访 / 企业微信沟通记录），否则线索自动回收至公海。
+        </p>
+        <ul class="lead-list" id="pool-list" data-testid="pool-list"></ul>
+        <p class="empty" id="pool-empty" hidden>公海暂时没有线索。</p>
+      </section>
+    </main>
+
+    <div class="toast-layer" id="toast-layer" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,276 @@
+=== 场景 A：领取上限（31 条） ===
+服务 http://127.0.0.1:8401；真实 PostgreSQL 16.9 临时实例 + Alembic 2801a1
+A1 领取前 A 的在跟数 -> HTTP 200
+{
+  "actor_id": "28010000-0000-4000-8000-00000000000a",
+  "active_count": 29,
+  "limit": 30,
+  "reached_limit": false
+}
+
+A2 公海列表（3 条） -> HTTP 200
+{
+  "total": 3,
+  "items": [
+    {
+      "lead_id": "07502f1f-9f9d-5bb4-a1f0-dab6bb8c35fc",
+      "name": "线索-103",
+      "company_name": "衡山能源",
+      "source": "event",
+      "pool_entered_at": "2026-11-23T04:43:26+08:00"
+    },
+    {
+      "lead_id": "076006e8-b209-573f-b75a-212ae183be4e",
+      "name": "线索-102",
+      "company_name": "远川物流",
+      "source": "event",
+      "pool_entered_at": "2026-11-24T04:43:26+08:00"
+    },
+    {
+      "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+      "name": "线索-101",
+      "company_name": "南岭新材",
+      "source": "event",
+      "pool_entered_at": "2026-11-25T04:43:26+08:00"
+    }
+  ]
+}
+
+A3 A 领取第 30 条 -> HTTP 200
+{
+  "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+  "owner_id": "28010000-0000-4000-8000-00000000000a",
+  "status": "owned",
+  "claimed_at": "2026-12-05T20:43:26+00:00",
+  "active_count": 30,
+  "limit": 30,
+  "idempotent_replay": false
+}
+
+A4 A 再领第 31 条 -> HTTP 409
+{
+  "code": "LEAD_CLAIM_LIMIT",
+  "message": "已达上限：当前在跟 30/30 条，请先跟进或释放线索后再领取。",
+  "limit": 30,
+  "active_count": 30
+}
+
+A5 第 31 条线索状态不变（仍无人认领） -> HTTP 200
+{
+  "lead_id": "076006e8-b209-573f-b75a-212ae183be4e",
+  "name": "线索-102",
+  "status": "pool",
+  "owner_id": null,
+  "claimed_at": null,
+  "last_effective_followup_at": null,
+  "pool_entered_at": "2026-11-24T04:43:26+08:00",
+  "pool_reason": "released",
+  "claim_count": 0,
+  "version": 1
+}
+
+A6 公海剩余 2 条（3→2），说明被拒的那条没有被扣掉
+
+=== 场景 B：7 天未跟进回收公海 ===
+B1 A 领取公海线索 -> HTTP 200
+{
+  "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+  "owner_id": "28010000-0000-4000-8000-00000000000a",
+  "status": "owned",
+  "claimed_at": "2026-12-05T20:43:38+00:00",
+  "active_count": 1,
+  "limit": 30,
+  "idempotent_replay": false
+}
+
+B2 时钟拨到领取后 6 天 23 小时，运行回收任务
+   回收任务 #1 -> HTTP 200
+{
+  "run_id": "3129337ece8a44808ff767ce73f8e9f6",
+  "now": "2026-12-12T19:43:38+00:00",
+  "idle_hours_threshold": 168,
+  "cutoff": "2026-12-05T19:43:38+00:00",
+  "scanned": 0,
+  "recycled": 0,
+  "skipped_duplicate": 0,
+  "records": [],
+  "notifications_created": 0
+}
+
+   线索仍在 A 名下 -> HTTP 200
+{
+  "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+  "name": "线索-101",
+  "status": "owned",
+  "owner_id": "28010000-0000-4000-8000-00000000000a",
+  "claimed_at": "2026-12-06T04:43:38+08:00",
+  "last_effective_followup_at": null,
+  "pool_entered_at": null,
+  "pool_reason": null,
+  "claim_count": 1,
+  "version": 2
+}
+
+B3 时钟拨到领取后 7 天 1 小时，再运行一次回收任务
+   回收任务 #2 -> HTTP 200
+{
+  "run_id": "e517bf75511a457881843c75ae8a17e0",
+  "now": "2026-12-12T21:43:38+00:00",
+  "idle_hours_threshold": 168,
+  "cutoff": "2026-12-05T21:43:38+00:00",
+  "scanned": 1,
+  "recycled": 1,
+  "skipped_duplicate": 0,
+  "records": [
+    {
+      "recycle_record_id": "55865bee-2d72-4373-8dd1-1ad5f924fa05",
+      "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+      "from_owner_id": "28010000-0000-4000-8000-00000000000a",
+      "from_owner_name": "顾问 A",
+      "idle_hours": 169,
+      "reason": "idle_no_effective_followup"
+    }
+  ],
+  "notifications_created": 2
+}
+
+   线索回到公海（owner 为空、status=pool） -> HTTP 200
+{
+  "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+  "name": "线索-101",
+  "status": "pool",
+  "owner_id": null,
+  "claimed_at": "2026-12-06T04:43:38+08:00",
+  "last_effective_followup_at": null,
+  "pool_entered_at": "2026-12-13T05:43:38+08:00",
+  "pool_reason": "idle_no_effective_followup",
+  "claim_count": 1,
+  "version": 3
+}
+
+B4 顾问 A 的回收通知 -> HTTP 200
+{
+  "total": 1,
+  "items": [
+    {
+      "notification_id": "89b90a86-6e44-4b17-bc04-2332f89e778b",
+      "recipient_id": "28010000-0000-4000-8000-00000000000a",
+      "kind": "lead_recycled",
+      "title": "线索已回收至公海",
+      "body": "线索「线索-101」超过 7 天无有效跟进，已自动回收至公海，原负责人：顾问 A。",
+      "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+      "read_at": null,
+      "created_at": "2026-12-13T05:43:38+08:00"
+    }
+  ]
+}
+
+B5 主管 B 的回收通知 -> HTTP 200
+{
+  "total": 1,
+  "items": [
+    {
+      "notification_id": "c94cc7e5-4450-4135-91f5-19471d9582d7",
+      "recipient_id": "28010000-0000-4000-8000-00000000000b",
+      "kind": "lead_recycled",
+      "title": "线索已回收至公海",
+      "body": "线索「线索-101」超过 7 天无有效跟进，已自动回收至公海，原负责人：顾问 A。",
+      "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+      "read_at": null,
+      "created_at": "2026-12-13T05:43:38+08:00"
+    }
+  ]
+}
+
+B6 回收记录留痕 -> HTTP 200
+{
+  "total": 1,
+  "items": [
+    {
+      "recycle_record_id": "55865bee-2d72-4373-8dd1-1ad5f924fa05",
+      "lead_id": "7144aa30-fb85-5fb3-86cb-08eb7d046fb7",
+      "from_owner_id": "28010000-0000-4000-8000-00000000000a",
+      "from_owner_name": "顾问 A",
+      "recycled_at": "2026-12-13T05:43:38+08:00",
+      "idle_hours": 169,
+      "reason": "idle_no_effective_followup",
+      "run_id": "e517bf75511a457881843c75ae8a17e0"
+    }
+  ]
+}
+
+B7 领取后第 2 天补了电话沟通，再跑回收
+   回收任务 #3 -> HTTP 200
+{
+  "run_id": "a78681bc2a81405684c6427befadcc29",
+  "now": "2026-12-14T21:43:38+00:00",
+  "idle_hours_threshold": 168,
+  "cutoff": "2026-12-07T21:43:38+00:00",
+  "scanned": 0,
+  "recycled": 0,
+  "skipped_duplicate": 0,
+  "records": [],
+  "notifications_created": 0
+}
+
+   有有效跟进的线索仍在 A 名下 -> HTTP 200
+{
+  "lead_id": "076006e8-b209-573f-b75a-212ae183be4e",
+  "name": "线索-102",
+  "status": "owned",
+  "owner_id": "28010000-0000-4000-8000-00000000000a",
+  "claimed_at": "2026-12-13T05:43:38+08:00",
+  "last_effective_followup_at": "2026-12-13T05:43:38+08:00",
+  "pool_entered_at": null,
+  "pool_reason": null,
+  "claim_count": 1,
+  "version": 3
+}
+
+B8 只有系统自动消息的线索，7 天后跑回收
+   回收任务 #4 -> HTTP 200
+{
+  "run_id": "fd896b12a827452b91c3463755fdd9fc",
+  "now": "2026-12-21T22:43:38+00:00",
+  "idle_hours_threshold": 168,
+  "cutoff": "2026-12-14T22:43:38+00:00",
+  "scanned": 2,
+  "recycled": 2,
+  "skipped_duplicate": 0,
+  "records": [
+    {
+      "recycle_record_id": "bc07e05e-4997-4eb5-96ff-4d61002648ab",
+      "lead_id": "076006e8-b209-573f-b75a-212ae183be4e",
+      "from_owner_id": "28010000-0000-4000-8000-00000000000a",
+      "from_owner_name": "顾问 A",
+      "idle_hours": 217,
+      "reason": "idle_no_effective_followup"
+    },
+    {
+      "recycle_record_id": "35e52b4e-f664-43d9-bd20-a589ea8d0eb9",
+      "lead_id": "07502f1f-9f9d-5bb4-a1f0-dab6bb8c35fc",
+      "from_owner_id": "28010000-0000-4000-8000-00000000000a",
+      "from_owner_name": "顾问 A",
+      "idle_hours": 169,
+      "reason": "idle_no_effective_followup"
+    }
+  ],
+  "notifications_created": 4
+}
+
+   系统自动消息不算有效跟进，已回公海 -> HTTP 200
+{
+  "lead_id": "07502f1f-9f9d-5bb4-a1f0-dab6bb8c35fc",
+  "name": "线索-103",
+  "status": "pool",
+  "owner_id": null,
+  "claimed_at": "2026-12-15T05:43:38+08:00",
+  "last_effective_followup_at": null,
+  "pool_entered_at": "2026-12-22T06:43:38+08:00",
+  "pool_reason": "idle_no_effective_followup",
+  "claim_count": 1,
+  "version": 3
+}
+
+
+结论：全部断言通过（真实 HTTP 层）
