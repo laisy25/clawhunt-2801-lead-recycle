@@ -1,0 +1,16 @@
+工单 2801 · GitHub Actions 运行记录
+=====================================
+
+仓库：https://github.com/laisy25/clawhunt-2801-lead-recycle
+工作流：.github/workflows/ci.yml —— 在 postgres:16 service 上跑 alembic upgrade + 同一套 pytest
+
+最近一次成功运行：
+  运行页：https://github.com/laisy25/clawhunt-2801-lead-recycle/actions/runs/47567769688
+  提交：dbb34a3（ci: run alembic upgrade before pytest）
+  结论：success，耗时 48s
+  步骤：install -> alembic upgrade head -> python -m pytest
+
+说明：首次运行（47567593460）失败在“pytest 之后再跑 alembic upgrade”，因为 pytest 用例会用
+ORM 重建 schema，导致 alembic 重复建表；已把 alembic 步骤调到 pytest 之前，第二次运行通过。
+本机（Windows，无 Docker）的同一套用例跑在真实 PostgreSQL 16.9 上，结果见 evidence/tests.txt；
+CI 里 pytest 与 alembic 也全部通过（步骤：install / alembic upgrade head / python -m pytest）。
