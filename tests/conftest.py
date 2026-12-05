@@ -167,11 +167,26 @@ class Ctx:
         return self.now
 
 
-async def _build_ctx(engine, *, owned_count: int, pool_count: int, clock: datetime = T0) -> Ctx:
+async def _build_ctx(
+    engine,
+    *,
+    owned_count: int,
+    pool_count: int,
+    clock: datetime = T0,
+    owned_claim_age_hours: float | None = None,
+    owned_followup_offset_hours: float = 2.0,
+) -> Ctx:
     settings = Settings(database_url=str(engine.url), enable_test_clock=True, app_env="test")
     app = create_app(settings, engine=engine)
     with app.state.session_factory() as session:
-        seeded = seed(session, now=clock, owned_count=owned_count, pool_count=pool_count)
+        seeded = seed(
+            session,
+            now=clock,
+            owned_count=owned_count,
+            pool_count=pool_count,
+            owned_claim_age_hours=owned_claim_age_hours,
+            owned_followup_offset_hours=owned_followup_offset_hours,
+        )
     app.state.clock.set(clock)
     transport = httpx.ASGITransport(app=app)
     client = httpx.AsyncClient(transport=transport, base_url="http://clawhunt.test")
@@ -199,6 +214,19 @@ async def ctx(engine):
 async def empty_ctx(engine):
     """回收用例用：A 手上 0 条 + 公海 3 条，线索由用例自己领。"""
     async for item in _build_ctx(engine, owned_count=0, pool_count=3):
+        yield item
+
+
+@pytest_asyncio.fixture
+async def e2e_ctx(engine):
+    """本单操作步骤的连续链路：29 条在跟（今天刚跟过）+ 公海 3 条。"""
+    async for item in _build_ctx(
+        engine,
+        owned_count=29,
+        pool_count=3,
+        owned_claim_age_hours=1,
+        owned_followup_offset_hours=0.5,
+    ):
         yield item
 
 

@@ -19,7 +19,7 @@ Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic / PostgreSQL 16；测试框架 p
 | `app/clock.py` + `app/api/routes.py` 的 `_test/clock` | 可控时钟：接口拨表或 `X-Test-Now` 头，生产 `ENABLE_TEST_CLOCK=0` 时 404 |
 | `app/main.py` | 应用装配、统一错误体、静态工作台 |
 | `migrations/versions/2801a1_leads_claim_recycle.py` | Alembic 初始迁移（含回收候选的表达式索引） |
-| `tests/` | 59 条 pytest（含真库并发、Alembic upgrade/downgrade、页面契约） |
+| `tests/` | 60 条 pytest（含连续链路、真库并发、Alembic upgrade/downgrade、页面契约） |
 | `web/workbench/` | 联调用最小工作台页（公海列表 + 领取按钮 + 提示），接口桩，不替代 S3-SALES |
 | `scripts/` | 建库、真实 HTTP 复跑、Playwright 截图、测试证据刷新 |
 | `evidence/` | 测试输出、HTTP 复跑记录、截图与截图清单 |
@@ -35,7 +35,7 @@ set DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:15401/clawhunt2801_dev
 python scripts/init_db.py --seed
 
 # 跑测试（默认自己起一个隐藏的临时 PostgreSQL 16 实例，见 tests/conftest.py）
-python -m pytest                 # 59 passed
+python -m pytest                 # 60 passed
 python scripts/refresh_evidence.py   # 同一命令 + 写 evidence/tests.txt
 
 # 起服务看联调页（页面会打真实后端）
@@ -63,6 +63,10 @@ python scripts/capture_screenshots.py
 
 页面提示：`tests/test_workbench_page.py` 校验 409 分支渲染“已达上限”；截图见
 `evidence/screenshots/03-claim-31st-limit-409.png`（真实后端渲染，非静态图）。
+
+连续链路：`tests/test_e2e_claim_recycle.py::test_e2e_30th_31st_then_7day_recycle` 按本单操作步骤
+（A 领第 30 条 → 再领第 31 条得 409 → 6 天 23 小时跑回收 → 7 天 1 小时再跑）串行执行，
+逐步断言在跟计数、owner/status、回收条数、通知条数与重跑去重。
 
 ## 4. 关键判定与边界
 

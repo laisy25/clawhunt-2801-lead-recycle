@@ -42,6 +42,8 @@ def seed(
     site_id: uuid.UUID = SITE_ID,
     owned_count: int = 29,
     pool_count: int = 3,
+    owned_claim_age_hours: float | None = None,
+    owned_followup_offset_hours: float = 2.0,
 ) -> dict:
     supervisor = SalesUser(
         id=USER_SUPERVISOR_ID,
@@ -91,7 +93,14 @@ def seed(
 
     leads: dict[str, Lead] = {}
     for i in range(1, owned_count + 1):
-        claimed = now - timedelta(days=2, hours=i % 12)
+        if owned_claim_age_hours is None:
+            claimed = now - timedelta(days=2, hours=i % 12)
+            followed_up = claimed + timedelta(hours=2)
+        else:
+            claimed = now - timedelta(hours=owned_claim_age_hours)
+            followed_up = min(
+                claimed + timedelta(hours=owned_followup_offset_hours), now
+            )
         lead = Lead(
             id=uuid.uuid5(NS, f"owned-{i}"),
             org_id=org_id,
@@ -102,7 +111,7 @@ def seed(
             status=LEAD_STATUS_OWNED,
             owner_id=USER_A_ID,
             claimed_at=claimed,
-            last_effective_followup_at=claimed + timedelta(hours=2),
+            last_effective_followup_at=followed_up,
             claim_count=1,
             created_at=claimed - timedelta(days=3),
             created_by="seed",
