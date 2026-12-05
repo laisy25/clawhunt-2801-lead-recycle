@@ -164,7 +164,7 @@ def main() -> int:
     ok = ok_a and ok_b
     log("结论：" + ("全部断言通过（真实 HTTP 层）" if ok else "有用例不符合预期，见上"))
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE / "http-demo.txt").write_text("\n".join(LINES) + "\n", encoding="utf-8")
+    (EVIDENCE / "http-demo.txt").write_text("\n".join(LINES) + "\n", encoding="utf-8", newline="\n")
     return 0 if ok else 1
 
 

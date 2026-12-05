@@ -145,7 +145,7 @@ def main() -> int:
         finally:
             browser.close()
 
-    (SHOTS / "manifest.txt").write_text("\n".join(MANIFEST) + "\n", encoding="utf-8")
+    (SHOTS / "manifest.txt").write_text("\n".join(MANIFEST) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(MANIFEST))
     return 0
 

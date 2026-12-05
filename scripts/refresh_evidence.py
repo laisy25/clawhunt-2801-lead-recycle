@@ -42,7 +42,7 @@ def main() -> int:
         "=" * 72,
     ]
     (EVIDENCE / "tests.txt").write_text(
-        "\n".join(header + output.splitlines()) + "\n", encoding="utf-8"
+        "\n".join(header + output.splitlines()) + "\n", encoding="utf-8", newline="\n"
     )
     print(output[-4000:])
     print(f"\n汇总行：{summary}")
